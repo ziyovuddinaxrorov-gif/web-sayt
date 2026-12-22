@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kino Olami UZ — Kinolar, Seriallar, Multfilmlar va Anime</title>
+
+    <!-- Telegram / ijtimoiy tarmoqlar prevyusi (Open Graph) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Kino Olami UZ">
+    <meta property="og:title" content="Kino Olami UZ — Kinolar, Seriallar, Multfilmlar va Anime">
+    <meta property="og:description" content="Eng sara kinolar, seriallar, multfilmlar va animelar. Telegram bot: @zayvexcinema_bot">
+    <meta id="ogImage" property="og:image" content="https://via.placeholder.com/1280x720/131824/f59e0b?text=Kino+Olami+UZ">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="720">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <style>
+        :root {
+            --bg-dark: #090c12;
+            --bg-card: #131824;
+            --bg-header: rgba(9, 12, 18, 0.94);
+            --accent: #f59e0b;
+            --accent-hover: #d97706;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border: #252f42;
+            --danger: #ef4444;
+            --tg: #229ed9;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding-bottom: 60px;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-header);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 800;
+            cursor: pointer;
+            user-select: none;
+        }
+        .logo span { color: var(--accent); }
+
+        nav { display: flex; gap: 6px; flex-wrap: wrap; }
+        .nav-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid transparent;
+            padding: 8px 13px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .nav-btn:hover, .nav-btn.active {
+            color: var(--text-main);
+            background: rgba(245, 158, 11, 0.14);
+            border-color: rgba(245, 158, 11, 0.4);
+        }
+
+        .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .search-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: var(--text-main);
+            width: 220px;
+            outline: none;
+        }
+        .search-box:focus { border-color: var(--accent); }
+
+        .btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn:hover { background: var(--accent-hover); }
+        .btn-secondary { background: #232c3d; color: #fff; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-tg { background: var(--tg); color: #fff; }
+
+        .container { max-width: 1320px; margin: 0 auto; padding: 24px; }
+        .section-title {
+            font-size: 21px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 22px;
+            background: var(--accent);
+            border-radius: 4px;
+        }
+
+        /* 16:9 Kartochkalar */
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 20px;
+        }
+
+        .movie-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .movie-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+
+        .poster-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #0b0f17;
+            overflow: hidden;
+        }
+        .poster-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .badge {
+            position: absolute;
+            top: 8px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .badge-quality { left: 8px; background: var(--accent); color: #000; }
+        .badge-rating { right: 8px; background: rgba(0,0,0,0.8); color: var(--accent); }
+        .badge-cat {
+            bottom: 8px;
+            left: 8px;
+            background: rgba(0,0,0,0.78);
+            color: #fff;
+            text-transform: uppercase;
+        }
+
+        .card-info { padding: 12px 14px; }
+        .card-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+        .card-meta { font-size: 12px; color: var(--text-muted); display: flex; justify-content: space-between; }
+
+        /* Modal & Pleyer */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.88);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+        }
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            width: 100%;
+            max-width: 960px;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 22px;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        .close-btn { background: none; border: none; color: var(--text-muted); font-size: 28px; cursor: pointer; }
+
+        .player-stage {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .player-stage.pseudo-fs {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            aspect-ratio: auto;
+            border-radius: 0;
+            z-index: 9999;
+        }
+        video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+
+        .player-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+        .episodes-list, .downloads-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+        .ep-btn {
+            background: #1f2937;
+            color: #fff;
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .ep-btn.active, .ep-btn:hover { background: var(--accent); color: #000; }
+
+        /* Admin Form */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group.full { grid-column: 1 / -1; }
+        label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+        input, select, textarea {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 9px 11px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .ep-row { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; margin-top: 8px; }
+        .admin-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-top: 8px;
+            gap: 10px;
+        }
+        .admin-item img { width: 96px; height: 54px; object-fit: cover; border-radius: 4px; }
+
+        @media (max-width: 700px) {
+            .form-grid, .ep-row { grid-template-columns: 1fr; }
+            .search-box { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo" onclick="filterCategory('all')">Kino <span>Olami</span> UZ</div>
+    <nav>
+        <button class="nav-btn active" onclick="filterCategory('all', this)">Barchasi</button>
+        <button class="nav-btn" onclick="filterCategory('kino', this)">Kinolar</button>
+        <button class="nav-btn" onclick="filterCategory('serial', this)">Seriallar</button>
+        <button class="nav-btn" onclick="filterCategory('multfilm', this)">Multfilmlar</button>
+        <button class="nav-btn" onclick="filterCategory('anime', this)">Anime</button>
+    </nav>
+    <div class="header-right">
+        <input type="text" id="searchInput" class="search-box" placeholder="Qidirish..." oninput="renderMovies()">
+        <button class="btn btn-secondary" id="adminToggleBtn" onclick="openAdminModal()">Admin Panel</button>
+    </div>
+</header>
+
+<main class="container">
+    <h2 class="section-title" id="sectionTitle">Barcha Kinolar va Seriallar</h2>
+    <div class="movie-grid" id="movieGrid"></div>
+</main>
+
+<!-- Pleyer Modal -->
+<div class="modal" id="playerModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="playerTitle">Film nomi</h3>
+            <button class="close-btn" onclick="closePlayer()">&times;</button>
+        </div>
+
+        <div class="player-stage" id="playerStage">
+            <video id="mainVideo" controls playsinline webkit-playsinline></video>
+        </div>
+
+        <div class="player-toolbar">
+            <div class="toolbar-group">
+                <button class="btn" onclick="toggleFullscreen()">⛶ To‘liq ekran (TV / PC / Tel)</button>
+                <a class="btn btn-tg" id="tgBotLink" target="_blank" rel="noopener">✈ Telegram botda ko‘rish</a>
+            </div>
+            <div class="toolbar-group" id="downloadsList"></div>
+        </div>
+
+        <div id="episodesSection" style="display:none; margin-top:12px;">
+            <label>Qismlar:</label>
+            <div class="episodes-list" id="episodesList"></div>
+        </div>
+
+        <p id="playerMeta" style="color:var(--accent); font-size:13px; margin-top:10px;"></p>
+        <p id="playerDesc" style="color:var(--text-muted); font-size:14px; margin-top:4px; line-height:1.5;"></p>
+    </div>
+</div>
+
+<!-- Admin Panel Modal -->
+<div class="modal" id="adminModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="adminModalTitle">Admin Panel — Kino Olami UZ</h3>
+            <button class="close-btn" onclick="closeAdminModal()">&times;</button>
+        </div>
+
+        <form id="movieForm" onsubmit="saveMovie(event)">
+            <input type="hidden" id="editId">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Nomi *</label>
+                    <input type="text" id="mTitle" required placeholder="Masalan: Dune 2">
+                </div>
+                <div class="form-group">
+                    <label>Bo‘lim *</label>
+                    <select id="mCategory">
+                        <option value="kino">Kino</option>
+                        <option value="serial">Serial</option>
+                        <option value="multfilm">Multfilm</option>
+                        <option value="anime">Anime</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Yili</label>
+                    <input type="number" id="mYear" value="2026">
+                </div>
+                <div class="form-group">
+                    <label>IMDb Reyting</label>
+                    <input type="text" id="mRating" value="8.5">
+                </div>
+                <div class="form-group">
+                    <label>Sifati</label>
+                    <select id="mQuality">
+                        <option value="4K UHD">4K UHD</option>
+                        <option value="1080p HD" selected>1080p HD</option>
+                        <option value="720p HD">720p HD</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Telegram bot username</label>
+                    <input type="text" id="mTgBot" value="zayvexcinema_bot">
+                </div>
+                <div class="form-group">
+                    <label>Poster rasm fayli (16:9 tavsiya etiladi)</label>
+                    <input type="file" id="mPosterFile" accept="image/*">
+                </div>
+                <div class="form-group">
+                    <label>Yoki Poster rasm URL (Telegram prevyu uchun ham ishlaydi)</label>
+                    <input type="text" id="mPosterUrl" placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label>720p yuklab olish havolasi</label>
+                    <input type="text" id="mDl720" placeholder="https://.../720p.mp4">
+                </div>
+                <div class="form-group">
+                    <label>1080p yuklab olish havolasi</label>
+                    <input type="text" id="mDl1080" placeholder="https://.../1080p.mp4">
+                </div>
+                <div class="form-group full">
+                    <label>Tavsif</label>
+                    <textarea id="mDesc" rows="2"></textarea>
+                </div>
+            </div>
+
+            <div style="margin-top:14px; border:1px dashed var(--border); padding:12px; border-radius:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label style="color:#fff;">Qismlar / Video fayllar</label>
+                    <button type="button" class="btn btn-secondary" onclick="addEpisodeRow()">+ Qism qo‘shish</button>
+                </div>
+                <div id="episodeRows"></div>
+            </div>
+
+            <div style="margin-top:14px; display:flex; gap:8px;">
+                <button type="submit" class="btn">Saqlash</button>
+                <button type="button" class="btn btn-secondary" onclick="resetForm()">Tozalash</button>
+            </div>
+        </form>
+
+        <div id="adminItemsList" style="margin-top:20px;"></div>
+    </div>
+</div>
+
+<script>
+    const ADMIN_PIN = '1990';
+    const DEFAULT_BOT = 'zayvexcinema_bot';
+    const DB_NAME = 'KinoOlamiDB';
+    const STORE_NAME = 'media';
+    let db = null;
+    let movies = [];
+    let currentCategory = 'all';
+    let currentBlobUrl = null;
+    let isAdminUnlocked = false;
+
+    function makePoster16x9(title, sub, c1, c2) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720">
+            <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/>
+            </linearGradient></defs>
+            <rect width="1280" height="720" fill="url(#g)"/>
+            <circle cx="640" cy="310" r="105" fill="rgba(0,0,0,0.35)"/>
+            <text x="640" y="342" font-size="84" fill="#f59e0b" text-anchor="middle">▶</text>
+            <text x="640" y="510" font-family="Arial" font-size="64" font-weight="800" fill="#fff" text-anchor="middle">${title}</text>
+            <text x="640" y="575" font-family="Arial" font-size="28" fill="#f59e0b" text-anchor="middle">${sub}</text>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    const DEFAULT_MOVIES = [
+        {
+            id: 'dune2',
+            title: 'Dune: Ikkinchi qism',
+            category: 'kino',
+            year: 2024,
+            rating: '8.6',
+            quality: '4K UHD',
+            tgBot: DEFAULT_BOT,
+            poster: makePoster16x9('DUNE 2', 'KINO OLAMI UZ • 4K', '#1c1917', '#b45309'),
+            desc: 'Arrakis sayyorasidagi katta kurash davom etadi.',
+            downloads: { '720p': 'https://www.w3schools.com/html/mov_bbb.mp4', '1080p': 'https://www.w3schools.com/html/movie.mp4' },
+            episodes: [{ title: 'To‘liq film', type: 'url', src: 'https://www.w3schools.com/html/mov_bbb.mp4' }]
+        },
+        {
+            id: 'solo',
+            title: 'Solo Leveling',
+            category: 'anime',
+            year: 2025,
+            rating: '8.9',
+            quality: '1080p HD',
+            tgBot: DEFAULT_BOT,
+            poster: makePoster16x9('SOLO LEVELING', 'ANIME • 1080P', '#09090b', '#4c1d95'),
+            desc: 'Eng kuchsiz ovchining kuchayish tarixi.',
+            downloads: { '720p': 'https://www.w3schools.com/html/mov_bbb.mp4' },
+            episodes: [
+                { title: '1-qism', type: 'url', src: 'https://www.w3schools.com/html/mov_bbb.mp4' },
+                { title: '2-qism', type: 'url', src: 'https://www.w3schools.com/html/movie.mp4' }
+            ]
+        }
+    ];
+
+    function initDB() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = e => e.target.result.createObjectStore(STORE_NAME);
+            req.onsuccess = e => { db = e.target.result; resolve(db); };
+            req.onerror = reject;
+        });
+    }
+
+    function saveBlob(key, blob) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(blob, key);
+            tx.oncomplete = () => resolve(key);
+            tx.onerror = reject;
+        });
+    }
+
+    function getBlob(key) {
+        return new Promise(resolve => {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+        });
+    }
+
+    function loadMovies() {
+        const saved = localStorage.getItem('kinoolami_movies_v1');
+        movies = saved ? JSON.parse(saved) : DEFAULT_MOVIES;
+        if (!saved) saveMovies();
+    }
+
+    function saveMovies() {
+        localStorage.setItem('kinoolami_movies_v1', JSON.stringify(movies));
+    }
+
+    function checkAdminAccess() {
+        if (sessionStorage.getItem('kinoolami_admin_ok') === '1') {
+            isAdminUnlocked = true;
+        }
+        const params = new URLSearchParams(location.search);
+        if (params.get('admin') === '1' || location.hash === '#admin') {
+            const pin = prompt('Admin PIN kodini kiriting:');
+            if (pin === ADMIN_PIN) {
+                isAdminUnlocked = true;
+                sessionStorage.setItem('kinoolami_admin_ok', '1');
+            }
+        }
+    }
+
+    function filterCategory(cat, btn) {
+        currentCategory = cat;
+        if (btn) {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+        const map = {
+            all: 'Barcha Kinolar va Seriallar',
+            kino: 'Kinolar',
+            serial: 'Seriallar',
+            multfilm: 'Multfilmlar',
+            anime: 'Anime'
+        };
+        document.getElementById('sectionTitle').textContent = map[cat];
+        renderMovies();
+    }
+
+    async function resolvePoster(m) {
+        if (m.posterKey) {
+            const b = await getBlob(m.posterKey);
+            if (b) return URL.createObjectURL(b);
+        }
+        return m.poster || makePoster16x9(m.title.toUpperCase().slice(0, 14), m.category.toUpperCase(), '#1e293b', '#0f172a');
+    }
+
+    async function renderMovies() {
+        const grid = document.getElementById('movieGrid');
+        const q = document.getElementById('searchInput').value.trim().toLowerCase();
+        const list = movies.filter(m =>
+            (currentCategory === 'all' || m.category === currentCategory) &&
+            (m.title.toLowerCase().includes(q) || (m.desc || '').toLowerCase().includes(q))
+        );
+        grid.innerHTML = '';
+        for (const m of list) {
+            const poster = await resolvePoster(m);
+            const card = document.createElement('div');
+            card.className = 'movie-card';
+            card.onclick = () => openPlayer(m.id);
+            card.innerHTML = `
+                <div class="poster-wrap">
+                    <img src="${poster}" alt="${m.title}">
+                    <span class="badge badge-quality">${m.quality || 'HD'}</span>
+                    <span class="badge badge-rating">★ ${m.rating || '8.0'}</span>
+                    <span class="badge badge-cat">${m.category}</span>
+                </div>
+                <div class="card-info">
+                    <div class="card-title">${m.title}</div>
+                    <div class="card-meta"><span>${m.year || 2026}</span><span>${(m.episodes || []).length} qism</span></div>
+                </div>
+            `;
+            grid.appendChild(card);
+        }
+    }
+
+    async function openPlayer(id) {
+        const m = movies.find(x => x.id === id);
+        if (!m) return;
+        document.getElementById('playerTitle').textContent = m.title;
+        document.getElementById('playerMeta').textContent = `${m.category.toUpperCase()} • ${m.year} • ${m.quality} • IMDb ${m.rating}`;
+        document.getElementById('playerDesc').textContent = m.desc || '';
+
+        const botUsername = (m.tgBot || DEFAULT_BOT).replace(/^@/, '');
+        document.getElementById('tgBotLink').href = `https://t.me/${botUsername}?start=${encodeURIComponent(m.id)}`;
+
+        const dlBox = document.getElementById('downloadsList');
+        dlBox.innerHTML = '';
+        const dls = m.downloads || {};
+        Object.entries(dls).forEach(([q, url]) => {
+            if (!url) return;
+            const a = document.createElement('a');
+            a.className = 'btn btn-secondary';
+            a.href = url;
+            a.download = `${m.title}-${q}.mp4`;
+            a.textContent = `⬇ ${q}`;
+            dlBox.appendChild(a);
+        });
+
+        const epSec = document.getElementById('episodesSection');
+        const epList = document.getElementById('episodesList');
+        epList.innerHTML = '';
+        const eps = m.episodes || [];
+        if (eps.length > 0) {
+            epSec.style.display = eps.length > 1 ? 'block' : 'none';
+            eps.forEach((ep, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'ep-btn' + (i === 0 ? ' active' : '');
+                btn.textContent = ep.title || `${i + 1}-qism`;
+                btn.onclick = () => {
+                    document.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    playEpisode(ep);
+                };
+                epList.appendChild(btn);
+            });
+            await playEpisode(eps[0]);
+        }
+        document.getElementById('playerModal').classList.add('active');
+    }
+
+    async function playEpisode(ep) {
+        const video = document.getElementById('mainVideo');
+        if (currentBlobUrl) { URL.revokeObjectURL(currentBlobUrl); currentBlobUrl = null; }
+        if (ep.type === 'db' && ep.dbKey) {
+            const blob = await getBlob(ep.dbKey);
+            if (blob) {
+                currentBlobUrl = URL.createObjectURL(blob);
+                video.src = currentBlobUrl;
+                video.play().catch(() => {});
+            }
+        } else if (ep.src) {
+            video.src = ep.src;
+            video.play().catch(() => {});
+        }
+    }
+
+    function toggleFullscreen() {
+        const stage = document.getElementById('playerStage');
+        const video = document.getElementById('mainVideo');
+        const el = stage.requestFullscreen ? stage : video;
+
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            stage.classList.remove('pseudo-fs');
+            return;
+        }
+        if (el.requestFullscreen) {
+            el.requestFullscreen().catch(() => stage.classList.toggle('pseudo-fs'));
+        } else if (el.webkitRequestFullscreen) {
+            el.webkitRequestFullscreen();
+        } else if (video.webkitEnterFullscreen) {
+            video.webkitEnterFullscreen();
+        } else {
+            stage.classList.toggle('pseudo-fs');
+        }
+    }
+
+    function closePlayer() {
+        const v = document.getElementById('mainVideo');
+        v.pause();
+        v.src = '';
+        document.getElementById('playerStage').classList.remove('pseudo-fs');
+        document.getElementById('playerModal').classList.remove('active');
+    }
+
+    function openAdminModal() {
+        if (!isAdminUnlocked) {
+            const pin = prompt('Admin PIN kodini kiriting:');
+            if (pin !== ADMIN_PIN) {
+                alert('PIN noto‘g‘ri!');
+                return;
+            }
+            isAdminUnlocked = true;
+            sessionStorage.setItem('kinoolami_admin_ok', '1');
+        }
+        document.getElementById('adminModal').classList.add('active');
+        if (!document.getElementById('episodeRows').children.length) addEpisodeRow();
+        renderAdminList();
+    }
+
+    function closeAdminModal() { document.getElementById('adminModal').classList.remove('active'); }
+
+    function addEpisodeRow(title = '', src = '', dbKey = '') {
+        const row = document.createElement('div');
+        row.className = 'ep-row';
+        row.dataset.dbKey = dbKey;
+        row.innerHTML = `
+            <input type="text" class="ep-title" placeholder="1-qism" value="${title}">
+            <input type="file" class="ep-file" accept="video/*">
+            <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">O‘chirish</button>
+            <input type="text" class="ep-url" style="grid-column:1/-1;" placeholder="Yoki MP4 URL" value="${src}">
+        `;
+        document.getElementById('episodeRows').appendChild(row);
+    }
+
+    function resetForm() {
+        document.getElementById('movieForm').reset();
+        document.getElementById('editId').value = '';
+        document.getElementById('mTgBot').value = DEFAULT_BOT;
+        document.getElementById('episodeRows').innerHTML = '';
+        addEpisodeRow();
+    }
+
+    async function saveMovie(e) {
+        e.preventDefault();
+        const editId = document.getElementById('editId').value;
+        const id = editId || 'm_' + Date.now();
+        const existing = editId ? movies.find(x => x.id === editId) : null;
+
+        let posterKey = existing ? existing.posterKey : null;
+        let poster = document.getElementById('mPosterUrl').value.trim() || (existing ? existing.poster : '');
+        const pFile = document.getElementById('mPosterFile').files[0];
+        if (pFile) {
+            posterKey = 'poster_' + id + '_' + Date.now();
+            await saveBlob(posterKey, pFile);
+        }
+
+        const episodes = [];
+        const rows = document.querySelectorAll('#episodeRows .ep-row');
+        for (let i = 0; i < rows.length; i++) {
+            const r = rows[i];
+            const title = r.querySelector('.ep-title').value.trim() || `${i + 1}-qism`;
+            const file = r.querySelector('.ep-file').files[0];
+            const url = r.querySelector('.ep-url').value.trim();
+            if (file) {
+                const key = 'vid_' + id + '_' + i + '_' + Date.now();
+                await saveBlob(key, file);
+                episodes.push({ title, type: 'db', dbKey: key });
+            } else if (r.dataset.dbKey) {
+                episodes.push({ title, type: 'db', dbKey: r.dataset.dbKey });
+            } else if (url) {
+                episodes.push({ title, type: 'url', src: url });
+            }
+        }
+
+        const item = {
+            id,
+            title: document.getElementById('mTitle').value.trim(),
+            category: document.getElementById('mCategory').value,
+            year: document.getElementById('mYear').value || 2026,
+            rating: document.getElementById('mRating').value || '8.0',
+            quality: document.getElementById('mQuality').value,
+            tgBot: document.getElementById('mTgBot').value.trim() || DEFAULT_BOT,
+            posterKey,
+            poster,
+            desc: document.getElementById('mDesc').value.trim(),
+            downloads: {
+                '720p': document.getElementById('mDl720').value.trim(),
+                '1080p': document.getElementById('mDl1080').value.trim()
+            },
+            episodes
+        };
+
+        if (editId) {
+            const idx = movies.findIndex(x => x.id === editId);
+            if (idx !== -1) movies[idx] = item;
+        } else {
+            movies.unshift(item);
+        }
+
+        saveMovies();
+        renderMovies();
+        renderAdminList();
+        resetForm();
+        alert('Saqlandi!');
+    }
+
+    async function renderAdminList() {
+        const box = document.getElementById('adminItemsList');
+        box.innerHTML = '';
+        for (const m of movies) {
+            const poster = await resolvePoster(m);
+            const div = document.createElement('div');
+            div.className = 'admin-item';
+            div.innerHTML = `
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <img src="${poster}" alt="">
+                    <div><b>${m.title}</b><div style="font-size:12px;color:var(--text-muted);">${m.category} • ${m.year}</div></div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn btn-secondary" onclick="editMovie('${m.id}')">Tahrir</button>
+                    <button class="btn btn-danger" onclick="deleteMovie('${m.id}')">O‘chirish</button>
+                </div>
+            `;
+            box.appendChild(div);
+        }
+    }
+
+    function editMovie(id) {
+        const m = movies.find(x => x.id === id);
+        if (!m) return;
+        document.getElementById('editId').value = m.id;
+        document.getElementById('mTitle').value = m.title;
+        document.getElementById('mCategory').value = m.category;
+        document.getElementById('mYear').value = m.year;
+        document.getElementById('mRating').value = m.rating;
+        document.getElementById('mQuality').value = m.quality;
+        document.getElementById('mTgBot').value = m.tgBot || DEFAULT_BOT;
+        document.getElementById('mPosterUrl').value = m.poster && !m.poster.startsWith('data:image') ? m.poster : '';
+        document.getElementById('mDl720').value = (m.downloads && m.downloads['720p']) || '';
+        document.getElementById('mDl1080').value = (m.downloads && m.downloads['1080p']) || '';
+        document.getElementById('mDesc').value = m.desc || '';
+        const rows = document.getElementById('episodeRows');
+        rows.innerHTML = '';
+        (m.episodes || []).forEach(ep => addEpisodeRow(ep.title, ep.src || '', ep.dbKey || ''));
+    }
+
+    function deleteMovie(id) {
+        if (!confirm('O‘chirilsinmi?')) return;
+        movies = movies.filter(x => x.id !== id);
+        saveMovies();
+        renderMovies();
+        renderAdminList();
+    }
+
+    window.onload = async () => {
+        await initDB();
+        loadMovies();
+        checkAdminAccess();
+        renderMovies();
+    };
+</script>
+</body>
+</html>
